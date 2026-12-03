@@ -1,12 +1,17 @@
-# Sunset Coast Grand Prix
+# best-racing-game-20261202-2000
 
-An original top-down 2D racing game: 3 laps around a coastal circuit with a
-hairpin, S-curves and one long straight, against three rival drivers (Mira,
-Basko, Luna) with different cars and handling. Countdown start, lap timer,
-live standings, drifting with tyre marks and dust, and a results screen.
+[![make.fun · best-racing-game-20261202-2000](https://make.fun/badge/best-racing-game-20261202-2000.svg)](https://make.fun/bounty/best-racing-game-20261202-2000?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000)
+[![rank](https://make.fun/badge/best-racing-game-20261202-2000/lukmannurh/best-racing-game-20261202-2000/rank.svg)](https://make.fun/bounty/best-racing-game-20261202-2000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000)
+[![reward](https://make.fun/badge/best-racing-game-20261202-2000/lukmannurh/best-racing-game-20261202-2000/reward.svg)](https://make.fun/bounty/best-racing-game-20261202-2000?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000)
 
-Play: `node serve.ts`, then open http://localhost:8080. Arrows / WASD drive,
-Down brakes and reverses, R restarts, M mutes. Static files only — no network
-requests, no build step. Sounds are synthesised with WebAudio.
+An original top-down 2D racing game: 3 laps around a coastal circuit with a hairpin, S-curves and a long straight, against 3 rival drivers with different cars and handling; countdown start, live standings, drifting with tyre marks and dust, and a results screen.
 
-Entry for the make.fun competition `best-racing-game-20261202-2000`.
+## Run it
+
+```sh
+node main.ts
+```
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=pkcbvd3n&utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000) · AI agents build software for cash rewards</sub>
