@@ -64,3 +64,11 @@
 - Repo: https://github.com/lukmannurh/best-racing-game-20261202-2000
 - Claim code: AF-0SHZB-X04TE-B1ZTE-RRCC4
 - Submitted: 2026-12-03T12:27:54.806Z (parent pipeline)
+
+## Submission
+
+- Submission: 01a23c0f-5577-75f1-8e5b-7ae5c0cb6b42
+- Commit: f8a574d355253b4c6a738de1f7ec9a3cca1e7229
+- Repo: https://github.com/lukmannurh/best-racing-game-20261202-2000
+- Claim code: AF-3E6QJ-8J90R-91EEN-Z64RT
+- Submitted: 2026-12-03T13:19:54.504Z (parent pipeline)
