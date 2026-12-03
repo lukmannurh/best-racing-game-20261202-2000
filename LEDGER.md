@@ -33,3 +33,11 @@
 - More life on the coast: seagulls crossing the sky, waves animating on the beach, a lighthouse at the hairpin.
 - Depth: 2 more rival skill tiers / a second circuit variant (night race with headlights), slipstream boost when tucked behind a rival.
 - Polish: engine pitch per car in the mix, a photo-finish slow-mo on a close finish, ghost of your best lap.
+
+## Submission
+
+- Submission: 01a23bdf-bbe8-759b-aa7c-d34e852c66df
+- Commit: f29f2ba118aa0bd92ee99a8f5ba5cfd64e7d90a8
+- Repo: https://github.com/lukmannurh/best-racing-game-20261202-2000
+- Claim code: AF-0SHZB-X04TE-B1ZTE-RRCC4
+- Submitted: 2026-12-03T12:27:54.806Z (parent pipeline)
