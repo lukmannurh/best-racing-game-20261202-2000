@@ -34,6 +34,29 @@
 - Depth: 2 more rival skill tiers / a second circuit variant (night race with headlights), slipstream boost when tucked behind a rival.
 - Polish: engine pitch per car in the mix, a photo-finish slow-mo on a close finish, ghost of your best lap.
 
+## Revision v2 (reviser session, 3 Dec 2026 ~20:01–20:50 WIB)
+
+- Konteks: reviser pertama (19:30 WIB) berhenti karena langkah pertamanya (ls + wc di entry dir) kena pemeriksaan keamanan sistem — tidak ada file diubah. Lukman memberi persetujuan eksplisit per-kasus 3 Des 20:01 WIB ("Eksekusi otomatis dan lanjutkan berdasarkan rekomendasi terbaik anda") untuk melanjutkan revisi v2 pada entri ini. Sesi ini berjalan di bawah persetujuan itu; tidak ada flag keamanan baru selama sesi ini (kerja via read/edit + perintah node test).
+- Yang berubah (semua 5 ide improvement LEDGER + 2 perbaikan yang ditemukan saat testing):
+  1. Kehidupan pantai: 5 camar (penempatan seeded, sayap mengepak + melayang, melintas dan wrap di tepi dunia), ombak animasi di laut (offset mengikuti raceTime — screenshot tetap deterministik), mercusuar di hairpin (150 px ke arah tengah loop, beam berputar mengikuti raceTime).
+  2. Slipstream: deteksi (rival 10–130 px di depan, lateral ≤48, selisih heading ≤0,5) + boost top speed 7% (560 → 599,2) + HUD "SLIPSTREAM!" + ring hijau di mobil pemain.
+  3. Engine pitch per mobil: suara mesin kedua yang lebih pelan untuk rival terdekat (pitch mengikuti kecepatan rival, gain mengikuti jarak).
+  4. Photo finish: finis dengan rival <250 px di belakang → slow-mo 1,5 detik pada 0,3× + banner "PHOTO FINISH!" sebelum layar hasil.
+  5. Ghost lap terbaik: posisi pemain direkam tiap step selama satu lap; bila lap itu jadi best baru, sampelnya disimpan dan digambar sebagai siluet putih transparan + label GHOST di lap berikutnya.
+  6. PERBAIKAN (ditemukan saat testing v2): penghitung lap v1 bergeser — garis start ada di LINE_DIST 353,4 px, tapi batas lap dihitung di kelipatan totalLength (0), jadi jam lap baru mulai ~12 detik setelah GO dan lap berganti 0,7 detik sebelum garis. Sekarang batas lap di (progress − LINE_DIST); LINE_DIST diekspor dari track.js; forced crossing di test-play.mjs diubah jadi relatif terhadap garis.
+  7. PERBAIKAN: penalti kontak separateCars v1 adalah 0,985 PER STEP (120 Hz) — mobil yang menempel di belakang rival terjebak di ~150 px/s, yang akan membuat slipstream tidak berguna. Sekarang berbasis dt (0,8^dt): bersentuhan hanya mengurangi sedikit kecepatan.
+  8. Layar How to Play + deskripsi README diperbarui dengan fitur baru.
+- Grading v2 (lokal):
+  - Playtest CDP: PASS — pola sama seperti v1 (title → countdown → racing → lap 2 → finish → restart → mute). Zero console errors, zero failed requests.
+  - Screenshots 2×: byte-identical (deterministik). Ukuran: 1-cover 56.641 B, 2-play 56.719 B, 3-end 60.159 B, 4-title 67.138 B (semua ≤256 KiB). Cek visual: cover menampilkan SLIPSTREAM! + ring hijau + camar + ombak; play menampilkan mercusuar + beam + camar + ombak; end utuh.
+  - main.ts 2×: dossier byte-identical, sha256 95b80dc8078cc84d9c0e7e9064b84941d16e7063252cf0279b98731f31db9f33, 390.265 B.
+  - `makefun check --kit <kit> --repo . --worktree --json`: lolos competition_open, snapshot, license_osi, entrypoint (sama seperti v1); gagal hanya transcripts_present (parent yang bundle saat submit); 5 item submission-phase (repo_public, repo_owner, repo_created_after_open, commit_in_repo, duplicate_snapshot) menunggu pipeline parent — sama seperti v1.
+  - Tes fitur (CDP + unit node): camar live 5; slipstream unit — deteksi 80 px di depan true, 300 px / lateral 100 / di belakang false; satu step di kecepatan 570: tanpa draft 569,37 (hanya drag), dengan draft 571,87 (akselerasi aktif); ekuilibrium 235,1 → 250,7. Ghost: 375 sampel tersimpan setelah best lap. Photo finish: mode tetap racing sesaat setelah finis, flag true, timeScale 0,3, lalu mode finished setelah slow-mo.
+  - Catatan tes: skrip gameplay tanpa setir membuat pemain melenceng off-track (kecepatan mentok 234 = top off-track) — artefak skrip, bukan bug game; unit test adalah bukti otoritatif untuk slipstream. Tes ghost pertama gagal karena lapStart artifisial negatif (raceTime − 30) — diperbaiki dengan lapStart valid, ghost tersimpan.
+- Mock-judge (self-comparison v2 vs v1): v2 jelas lebih baik di semua kriteria — cover menunjukkan SLIPSTREAM + camar + ombak, play menunjukkan mercusuar + beam, ada depth nyata (slipstream, ghost, photo finish), dan penghitung lap kini tepat di garis. Verdict: submit v2 sebagai versi perbaikan (slot 2 dari 3; 1 slot cadangan final).
+- sha256 v2: config.js 240b7796…, physics.js a95b3b82…, audio.js 4436572b…, main.js d09d55e5…, render.js 86d540ad…, shots.js b4b3da00…, track.js 74e02aa5…, test-play.mjs 2c58d4b6…, README.md b3f85375…. Tidak berubah dari v1: ai.js d1acc1e6…, input.js 279f68e7…, index.html e7d51e29…, main.ts 70c9be27…, serve.ts 270fe1bd…, package.json b8ce4fd0…, shots.json 1f5cdaec…, LICENSE babfa6d8…, vendor/makefun-game.ts dc671875… (= kit). Screenshots: 1-cover 487faae5…, 2-play 30645ff9…, 3-end b406c701…, 4-title b79c49ed… (= v1). Dossier: 95b80dc8…. game/ 10 files, 66.093 B.
+- Local commits: d0c130ee73bdae03381d716fca1569f381c9eb96 (v2 game) + LEDGER record (commit ini; parent pipeline yang push ke GitHub dan submit).
+
 ## Submission
 
 - Submission: 01a23bdf-bbe8-759b-aa7c-d34e852c66df
