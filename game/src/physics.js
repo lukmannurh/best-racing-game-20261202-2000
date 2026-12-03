@@ -31,6 +31,9 @@ export function makeCar(driver, slot) {
     lastLap: 0,
     bestLap: 0,
     lapTimes: [],
+    // Slipstream: true while tucked behind another car (set each step by
+    // the race loop, read by the physics step and the HUD).
+    slipstream: false,
     // Tyre marks the car leaves behind while drifting.
     marks: [],
   };
@@ -39,7 +42,8 @@ export function makeCar(driver, slot) {
 // Drive one physics step. `drive` is { throttle, brake, steer } with steer
 // in [-1, 1]; dt is seconds. Returns nothing; the car is updated in place.
 export function stepCar(car, drive, dt) {
-  const top = car.topSpeed * (car.offTrack ? CONFIG.offTrackTopFactor : 1);
+  const slip = car.slipstream ? CONFIG.slipstreamBoost : 1;
+  const top = car.topSpeed * slip * (car.offTrack ? CONFIG.offTrackTopFactor : 1);
   if (drive.throttle > 0 && car.speed < top) {
     car.speed += car.accel * drive.throttle * dt;
   }
@@ -87,6 +91,34 @@ export function stepCar(car, drive, dt) {
   return near;
 }
 
+// Is `car` tucked in the slipstream of another car? True when a car is
+// a short way ahead on the same line: progress gap inside slipstreamRange,
+// close sideways, and pointed roughly the same way. Works across the
+// start-line wrap because the progress gap is measured modulo the loop.
+export function slipstreamAhead(car, cars) {
+  for (const other of cars) {
+    if (other === car) continue;
+    let gap = other.progress - car.progress;
+    while (gap > TRACK_TOTAL / 2) gap -= TRACK_TOTAL;
+    while (gap < -TRACK_TOTAL / 2) gap += TRACK_TOTAL;
+    if (gap < 10 || gap > CONFIG.slipstreamRange) continue;
+    const dx = other.x - car.x;
+    const dy = other.y - car.y;
+    if (Math.hypot(dx, dy) > CONFIG.slipstreamRange + 20) continue;
+    // Lateral offset from the car ahead's heading: must be nearly behind it.
+    const hx = Math.cos(other.heading);
+    const hy = Math.sin(other.heading);
+    const lateral = Math.abs(-hy * dx + hx * dy);
+    if (lateral > CONFIG.slipstreamLateral) continue;
+    let diff = other.heading - car.heading;
+    while (diff > Math.PI) diff -= 2 * Math.PI;
+    while (diff < -Math.PI) diff += 2 * Math.PI;
+    if (Math.abs(diff) > 0.5) continue;
+    return true;
+  }
+  return false;
+}
+
 // Set after track.js loads (avoids a circular import).
 import { TRACK as _track } from './track.js';
 const TRACK_TOTAL = _track.totalLength;
@@ -108,7 +140,12 @@ export function crossFinishLine(car, raceTime, totalLaps) {
 }
 
 // Simple circle push-apart so cars cannot drive through each other.
-export function separateCars(cars) {
+// The speed cost is scaled by dt (frame-rate independent): a flat per-step
+// factor at 120 Hz would trap a car glued behind a rival at a crawl —
+// exactly where the slipstream wants it to be — so rubbing costs a little
+// speed instead of all of it.
+export function separateCars(cars, dt = 1 / 120) {
+  const rub = Math.pow(0.8, dt);
   for (let i = 0; i < cars.length; i++) {
     for (let j = i + 1; j < cars.length; j++) {
       const a = cars[i];
@@ -123,7 +160,7 @@ export function separateCars(cars) {
         const ny = dy / d;
         a.x -= nx * push; a.y -= ny * push;
         b.x += nx * push; b.y += ny * push;
-        a.speed *= 0.985; b.speed *= 0.985;
+        a.speed *= rub; b.speed *= rub;
       }
     }
   }

@@ -88,6 +88,11 @@ export const TRACK = {
   startIndex: 24,
 };
 
+// Distance along the loop of the chequered line itself. Laps are counted
+// at this line, not at distance 0: the grid parks behind the line, so the
+// first line crossing starts the lap clock and each later one closes a lap.
+export const LINE_DIST = points[TRACK.startIndex].dist;
+
 function pointAt(distance) {
   const d = ((distance % total) + total) % total;
   let lo = 0;

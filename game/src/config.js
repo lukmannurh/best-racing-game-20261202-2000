@@ -23,6 +23,16 @@ export const CONFIG = {
   // Drift: steering hard above this speed lays tyre marks and dust.
   driftSpeed: 300,
   driftGripLoss: 0.55,
+  // Slipstream: tucking right behind another car (close ahead, same line)
+  // cuts the drag — a little free top speed, shown as SLIPSTREAM in the HUD.
+  slipstreamRange: 130,
+  slipstreamLateral: 48,
+  slipstreamBoost: 1.07,
+  // Photo finish: crossing the line with a rival this close (progress px)
+  // triggers a slow-motion finish before the results screen.
+  photoFinishGap: 250,
+  slowmoDuration: 1.5,
+  slowmoScale: 0.3,
   // Countdown seconds per light.
   countdownStep: 0.85,
   // Rivals: name, colour, silhouette, top speed, acceleration, corner skill.

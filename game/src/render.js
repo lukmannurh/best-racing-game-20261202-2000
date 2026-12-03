@@ -3,10 +3,20 @@
 // grass, a sandy beach and the sea along the east edge, with the asphalt
 // loop on top. HUD stays in screen space, off the road.
 import { CONFIG } from './config.js';
-import { TRACK, finishLineEnds } from './track.js';
+import { TRACK, finishLineEnds, trackPointAt } from './track.js';
 
 const W = CONFIG.canvasWidth;
 const H = CONFIG.canvasHeight;
+
+// Lighthouse at the hairpin: 150 px off the road toward the middle of the
+// loop, so it sits on the grass inside the circuit, never on the asphalt.
+const LIGHTHOUSE = (() => {
+  const p = trackPointAt(TRACK.totalLength * 0.44);
+  const dx = CONFIG.worldWidth / 2 - p.x;
+  const dy = CONFIG.worldHeight / 2 - p.y;
+  const d = Math.hypot(dx, dy) || 1;
+  return { x: p.x + (dx / d) * 150, y: p.y + (dy / d) * 150 };
+})();
 
 // Palm trees planted off the road, fixed spots so every render agrees.
 const PALMS = [
@@ -28,7 +38,7 @@ function ordinal(n) {
 
 // ---- world ----
 
-function drawBackground(ctx, cam) {
+function drawBackground(ctx, cam, t) {
   // Sky-tinted grass across the whole visible area.
   ctx.fillStyle = CONFIG.grass;
   ctx.fillRect(cam.x - W / 2 - 40, cam.y - H / 2 - 40, W + 80, H + 80);
@@ -37,13 +47,18 @@ function drawBackground(ctx, cam) {
   ctx.fillRect(2500, 0, 140, CONFIG.worldHeight);
   ctx.fillStyle = CONFIG.sea;
   ctx.fillRect(2640, 0, 400, CONFIG.worldHeight);
+  // Waves roll slowly down the sea; the offset follows race time, so a
+  // frozen screenshot stays identical while live play moves.
   ctx.strokeStyle = 'rgba(255,255,255,0.55)';
   ctx.lineWidth = 3;
-  for (let y = 120; y < CONFIG.worldHeight; y += 260) {
+  const off = (t * 18) % 260;
+  for (let y = -140 + off; y < CONFIG.worldHeight + 140; y += 260) {
     ctx.beginPath();
     ctx.arc(2700, y, 42, Math.PI * 0.15, Math.PI * 0.85);
     ctx.stroke();
   }
+  // Lighthouse at the hairpin, beam sweeping with race time.
+  drawLighthouse(ctx, t);
   // Palm trees.
   for (const [x, y] of PALMS) {
     ctx.fillStyle = '#6b4a2b';
@@ -52,6 +67,58 @@ function drawBackground(ctx, cam) {
     ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#57a84e';
     ctx.beginPath(); ctx.arc(x - 5, y - 5, 9, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawLighthouse(ctx, t) {
+  const lx = LIGHTHOUSE.x;
+  const ly = LIGHTHOUSE.y;
+  // Rocks at the base.
+  ctx.fillStyle = '#8a8f96';
+  ctx.beginPath(); ctx.arc(lx - 18, ly + 20, 10, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(lx + 20, ly + 22, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(lx + 4, ly + 26, 9, 0, Math.PI * 2); ctx.fill();
+  // Rotating beam, sweeping with race time.
+  const angle = t * 0.9;
+  ctx.save();
+  ctx.translate(lx, ly - 34);
+  ctx.rotate(angle);
+  ctx.fillStyle = 'rgba(255,240,150,0.20)';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(260, -26);
+  ctx.lineTo(260, 26);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  // Tower: white with red bands, dark cap, bright lamp.
+  ctx.fillStyle = '#f8f4e8';
+  ctx.fillRect(lx - 9, ly - 34, 18, 52);
+  ctx.fillStyle = '#e8442e';
+  ctx.fillRect(lx - 9, ly - 22, 18, 10);
+  ctx.fillRect(lx - 9, ly - 2, 18, 10);
+  ctx.fillStyle = '#1d2733';
+  ctx.fillRect(lx - 11, ly - 40, 22, 8);
+  ctx.fillStyle = '#ffe98a';
+  ctx.beginPath(); ctx.arc(lx, ly - 36, 6, 0, Math.PI * 2); ctx.fill();
+}
+
+// Seagulls crossing the sky: small white "v" shapes, wings flapping with
+// race time, bobbing gently as they cross.
+function drawGulls(ctx, race) {
+  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  for (const g of race.gulls) {
+    const bob = Math.sin(race.raceTime * 1.8 + g.phase) * 6;
+    const flap = Math.sin(race.raceTime * 6 + g.phase) * 4;
+    const x = g.x;
+    const y = g.y + bob;
+    ctx.beginPath();
+    ctx.moveTo(x - 11, y - flap);
+    ctx.quadraticCurveTo(x - 5, y - 6 - flap, x, y);
+    ctx.quadraticCurveTo(x + 5, y - 6 - flap, x + 11, y - flap);
+    ctx.stroke();
   }
 }
 
@@ -187,6 +254,14 @@ function drawCar(ctx, car, isPlayer) {
     ctx.beginPath();
     ctx.arc(0, 0, 34, 0, Math.PI * 2);
     ctx.stroke();
+    // Slipstream: a green ring says the draft is working.
+    if (car.slipstream) {
+      ctx.strokeStyle = '#7dff6a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 40, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
   ctx.restore();
   // Name tag above the car, on a dark pill so it reads over any ground.
@@ -198,6 +273,42 @@ function drawCar(ctx, car, isPlayer) {
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
   ctx.fillText(label, car.x, car.y - 42);
+  ctx.textAlign = 'left';
+}
+
+// Ghost of the player's best lap: a translucent white silhouette at the
+// spot the ghost was at this far into the lap.
+function drawGhostCar(ctx, race) {
+  const ghost = race.ghost;
+  if (!ghost || race.mode !== 'racing') return;
+  const p = race.cars[0];
+  if (p.lapStart <= 0 || p.finished) return;
+  const t = race.raceTime - p.lapStart;
+  let best = null;
+  let bestDt = Infinity;
+  for (const s of ghost) {
+    const dt = Math.abs(s.t - t);
+    if (dt < bestDt) { bestDt = dt; best = s; }
+  }
+  if (!best || bestDt > 0.5) return;
+  ctx.save();
+  ctx.globalAlpha = 0.32;
+  ctx.translate(best.x, best.y);
+  ctx.rotate(best.heading);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(27, 0);
+  ctx.lineTo(15, -12);
+  ctx.lineTo(-23, -12);
+  ctx.lineTo(-23, 12);
+  ctx.lineTo(15, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  ctx.font = 'bold 11px sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.textAlign = 'center';
+  ctx.fillText('GHOST', best.x, best.y - 34);
   ctx.textAlign = 'left';
 }
 
@@ -285,6 +396,22 @@ function drawHud(ctx, race) {
     ctx.font = 'bold 30px sans-serif';
     ctx.fillStyle = '#ffd94d';
     ctx.fillText('FINAL LAP', W / 2, 140);
+    ctx.textAlign = 'left';
+  }
+  // Slipstream: the draft is working, free speed.
+  if (p.slipstream && race.mode === 'racing' && !p.finished) {
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillStyle = '#7dff6a';
+    ctx.fillText('SLIPSTREAM!', W / 2, 176);
+    ctx.textAlign = 'left';
+  }
+  // Photo finish: the slow-mo beat before the results screen.
+  if (race.photoFinish && race.mode === 'racing') {
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 40px sans-serif';
+    ctx.fillStyle = '#ffd94d';
+    ctx.fillText('PHOTO FINISH!', W / 2, 230);
     ctx.textAlign = 'left';
   }
   drawMinimap(ctx, race);
@@ -417,8 +544,11 @@ function drawHowTo(ctx, race, buttons) {
     'Corners reward braking early: carry too much speed and you slide onto the grass,',
     'where grip falls away and the clock runs against you.',
     'Drift hard through a corner to leave tyre marks and dust — but it costs speed.',
+    'Tuck in right behind a rival to catch their slipstream: free speed, green ring.',
+    'Set a best lap and a ghost of it races beside you on the next lap.',
     '3 laps around the Sunset Coast loop. Cross the chequered line to finish.',
-    'First across the line wins. R restarts the race, M mutes the engine.',
+    'First across the line wins. A close finish plays out in slow motion.',
+    'R restarts the race, M mutes the engine.',
   ];
   lines.forEach((line, i) => ctx.fillText(line, W / 2, 190 + i * 42));
   drawButton(ctx, buttons.back, 'BACK', race.hover === 'back');
@@ -480,10 +610,12 @@ export function render(ctx, race, buttons) {
   const cam = race.camera;
   ctx.save();
   ctx.translate(W / 2 - cam.x, H / 2 - cam.y);
-  drawBackground(ctx, cam);
+  drawBackground(ctx, cam, race.raceTime);
   drawTrack(ctx);
   drawMarks(ctx, race.marks);
   drawDust(ctx, race.dust);
+  drawGulls(ctx, race);
+  drawGhostCar(ctx, race);
   for (const car of race.cars) drawCar(ctx, car, car === race.cars[0]);
   ctx.restore();
   drawHud(ctx, race);

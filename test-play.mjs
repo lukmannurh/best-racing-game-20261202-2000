@@ -174,20 +174,21 @@ async function main() {
       await keyUp(ws, 'ArrowDown', 'ArrowDown', 40);
       results.speedBeforeBrake = speedBeforeBrake;
       results.speedAfterBrake = await evalJs(ws, 'window.__race.speed');
-      // Lap crossing: teleport just before the line, lap 1, crossings 1,
-      // then drive across it — lap must advance to 2.
+      // Lap crossing: teleport just before the line (one lap on), lap 1,
+      // crossings 1, then drive across it — lap must advance to 2.
       const total = await evalJs(ws, 'window.__race.totalLength');
+      const line = await evalJs(ws, 'window.__race.lineDist');
       await evalJs(ws, 'window.__race.cars[0].lap = 1; window.__race.cars[0].crossings = 1; window.__race.cars[0].lapStart = window.__race.raceTime - 30;');
-      await evalJs(ws, `window.__race.placeAt(${total} - 40, 0)`);
+      await evalJs(ws, `window.__race.placeAt(${line} - 40 + ${total}, 0)`);
       await keyDown(ws, 'ArrowUp', 'ArrowUp', 38);
       await sleep(1500);
       await keyUp(ws, 'ArrowUp', 'ArrowUp', 38);
       results.lapAfterCrossing = await evalJs(ws, 'window.__race.lap');
       results.lastLap = await evalJs(ws, 'window.__race.cars[0].lastLap');
       results.positionNow = await evalJs(ws, 'window.__race.position');
-      // Finish: lap 3, crossings 1, teleport before the line, drive across.
+      // Finish: lap 3, crossings 1, teleport before the line (two laps on), drive across.
       await evalJs(ws, 'window.__race.cars[0].lap = 3; window.__race.cars[0].crossings = 1;');
-      await evalJs(ws, `window.__race.placeAt(${total} * 2 + ${total} - 40, 0)`);
+      await evalJs(ws, `window.__race.placeAt(${line} - 40 + 2 * ${total}, 0)`);
       await keyDown(ws, 'ArrowUp', 'ArrowUp', 38);
       await sleep(1500);
       await keyUp(ws, 'ArrowUp', 'ArrowUp', 38);

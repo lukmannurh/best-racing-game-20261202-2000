@@ -8,6 +8,12 @@ export function createAudio() {
     muted: false,
     engineOsc: null,
     engineGain: null,
+    engineOsc2: null,
+    // Nearest rival's engine: a second, quieter voice so a close battle
+    // sounds like two cars, not one.
+    rivalOsc: null,
+    rivalOsc2: null,
+    rivalGain: null,
     skidSource: null,
     skidGain: null,
     skidFilter: null,
@@ -40,6 +46,24 @@ export function createAudio() {
     audio.engineOsc.start();
     osc2.start();
     audio.engineOsc2 = osc2;
+    // Rival engine: same shape, lower base pitch, its own quiet gain.
+    audio.rivalOsc = audio.ctx.createOscillator();
+    audio.rivalOsc.type = 'sawtooth';
+    audio.rivalOsc.frequency.value = 48;
+    audio.rivalOsc2 = audio.ctx.createOscillator();
+    audio.rivalOsc2.type = 'sawtooth';
+    audio.rivalOsc2.frequency.value = 71;
+    audio.rivalGain = audio.ctx.createGain();
+    audio.rivalGain.gain.value = 0;
+    const rivalFilter = audio.ctx.createBiquadFilter();
+    rivalFilter.type = 'lowpass';
+    rivalFilter.frequency.value = 700;
+    audio.rivalOsc.connect(rivalFilter);
+    audio.rivalOsc2.connect(rivalFilter);
+    rivalFilter.connect(audio.rivalGain);
+    audio.rivalGain.connect(audio.ctx.destination);
+    audio.rivalOsc.start();
+    audio.rivalOsc2.start();
     // Skid: looped white noise through a band-pass filter.
     const len = audio.ctx.sampleRate;
     const buffer = audio.ctx.createBuffer(1, len, audio.ctx.sampleRate);
@@ -83,7 +107,8 @@ export function createAudio() {
   };
 
   // Called every frame with the player's speed (px/s) and drift amount.
-  audio.update = (speed, drift) => {
+  // rivalSpeed / rivalDist (px) are the nearest rival's, for its engine.
+  audio.update = (speed, drift, rivalSpeed, rivalDist) => {
     if (!audio.ctx) return;
     const ratio = Math.min(1, Math.abs(speed) / 560);
     const target = audio.muted ? 0 : 0.045 + ratio * 0.075;
@@ -93,6 +118,16 @@ export function createAudio() {
     audio.engineOsc2.frequency.setTargetAtTime(freq * 1.5, audio.ctx.currentTime, 0.08);
     const skid = audio.muted ? 0 : drift * 0.11;
     audio.skidGain.gain.setTargetAtTime(skid, audio.ctx.currentTime, 0.06);
+    // Rival engine: audible only when a rival is close, pitch follows its speed.
+    if (audio.rivalGain && rivalSpeed !== undefined && rivalDist !== undefined) {
+      const rRatio = Math.min(1, Math.abs(rivalSpeed) / 560);
+      const rFreq = 46 + rRatio * 150;
+      audio.rivalOsc.frequency.setTargetAtTime(rFreq, audio.ctx.currentTime, 0.1);
+      audio.rivalOsc2.frequency.setTargetAtTime(rFreq * 1.48, audio.ctx.currentTime, 0.1);
+      const near = rivalDist < 800 ? 1 - rivalDist / 800 : 0;
+      const rTarget = audio.muted ? 0 : near * 0.05;
+      audio.rivalGain.gain.setTargetAtTime(rTarget, audio.ctx.currentTime, 0.1);
+    }
   };
 
   audio.setMuted = (muted) => {
@@ -100,6 +135,7 @@ export function createAudio() {
     if (audio.ctx) {
       audio.engineGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.05);
       audio.skidGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.05);
+      if (audio.rivalGain) audio.rivalGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.05);
     }
   };
 

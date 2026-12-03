@@ -39,6 +39,14 @@ export function applyShot(race, shot, seed) {
     cars[0].lap = 2; cars[1].lap = 2; cars[2].lap = 2; cars[3].lap = 2;
     cars[0].bestLap = 36.41; cars[0].lastLap = 37.02;
     cars[0].lapStart = 74.32 - 12.4;
+    // Player tucked behind Mira: the draft is working (SLIPSTREAM in HUD).
+    cars[0].slipstream = true;
+    // Fixed gulls over the straight, in camera view.
+    race.gulls = [
+      { x: cars[0].x - 220, y: cars[0].y - 190, speed: 50, dir: 1, phase: 0.4 },
+      { x: cars[0].x + 330, y: cars[0].y - 260, speed: 45, dir: -1, phase: 1.7 },
+      { x: cars[0].x + 90, y: cars[0].y + 230, speed: 55, dir: 1, phase: 2.9 },
+    ];
     // Tyre marks + dust from the hairpin just taken.
     for (let i = 0; i < 26; i++) {
       const p = trackPointAt(total * 0.30 + 150 - i * 14);
@@ -67,6 +75,12 @@ export function applyShot(race, shot, seed) {
     cars.forEach((c) => { c.lap = 1; });
     cars[0].bestLap = 0; cars[0].lastLap = 0;
     cars[0].lapStart = 0;
+    // Fixed gulls over the hairpin, near the lighthouse.
+    race.gulls = [
+      { x: cars[0].x - 260, y: cars[0].y - 150, speed: 50, dir: 1, phase: 0.9 },
+      { x: cars[0].x + 300, y: cars[0].y - 210, speed: 45, dir: -1, phase: 2.2 },
+      { x: cars[0].x + 60, y: cars[0].y + 260, speed: 55, dir: 1, phase: 3.6 },
+    ];
     for (let i = 0; i < 34; i++) {
       const p = trackPointAt(hairpin + 30 - i * 12);
       race.marks.push({
@@ -99,8 +113,14 @@ export function applyShot(race, shot, seed) {
     race.camera.x = cars[0].x + 200;
     race.camera.y = cars[0].y;
     race.positions = [0, 1, 2, 3]; // Player won, then Mira, Basko, Luna.
+    // Fixed gulls over the finish straight (behind the results panel).
+    race.gulls = [
+      { x: cars[0].x - 300, y: cars[0].y - 240, speed: 50, dir: 1, phase: 1.1 },
+      { x: cars[0].x + 380, y: cars[0].y - 180, speed: 45, dir: -1, phase: 2.6 },
+    ];
   } else if (shot === 'title') {
     race.mode = 'title';
+    race.gulls = [];
   }
   race.shotReady = true;
 }
